@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-03
+
 ### Added
 
 - First version: Inworld TTS as the text-to-speech provider of Gladys (type
@@ -43,3 +45,6 @@ the notes of the version's GitHub Release.
 - A 24 h limit below the text bound cuts the text to the limit instead of
   refusing it with "0 sent".
 - Tests of `/data` reading that do not rely on `chmod` (they run as root too).
+
+[Unreleased]: https://github.com/LM1LC3N7/gladys-inworld-tts/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/LM1LC3N7/gladys-inworld-tts/releases/tag/v0.1.1
