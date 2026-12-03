@@ -571,17 +571,12 @@ test('the count survives a restart; a connection never made is refunded', async 
   assert.equal(tts.calls.length, 1);
 });
 
-test('/data entries: older than 24 h dropped, ahead of the clock counted from now, foreign ones ignored', async () => {
+test('/data entries: older than 24 h dropped, ahead of the clock counted from now', async () => {
   const store = createMemoryStore({
     usage: [
       [START - 25 * HOUR, 999_000],
       [START - 23 * HOUR, 100],
       [START + 30 * 24 * HOUR, 200],
-      ['x', 5],
-      [START, -3],
-      [START, 1.5],
-      [START],
-      7,
     ],
   });
   const { app, clock } = await makeApp({ store });
@@ -594,11 +589,41 @@ test('/data entries: older than 24 h dropped, ahead of the clock counted from no
   assert.equal(app.used(), 200);
   await clock.advance(2 * SECOND);
   assert.equal(app.used(), 0);
-  // Not an array: ignored.
+});
+
+test('/data entries that cannot be read never make the count start again from 0', async () => {
+  const MAX = 10_000_000;
+  for (const [entry, used] of [
+    [['x', 5], 5], // time unreadable: counted from now
+    [[START, 1.5], 2], // rounded up
+    [[START, 5e12], MAX], // out of proportion: the highest limit
+    [[START, -3], MAX],
+    [[START, '12'], MAX],
+    [[START], MAX],
+    [7, MAX],
+  ]) {
+    const { app, logger, gladys, tts, clock } = await makeApp({
+      store: createMemoryStore({ usage: [entry, [START - HOUR, 40]] }),
+    });
+    assert.equal(app.used(), used + 40, JSON.stringify(entry));
+    assert.equal(
+      logger.lines.some((l) => /usage entries unreadable/.test(l)),
+      used === MAX,
+      JSON.stringify(entry),
+    );
+    if (used === MAX) {
+      assert.equal((await gladys.fake.ttsSynthesize('Hello', 'en')).success, false);
+      assert.equal(tts.calls.length, 0);
+      // Counted from now: 24 h, never more.
+      await clock.advance(24 * HOUR);
+      assert.equal(app.used(), 0);
+    }
+  }
+  // Not a list: one entry that cannot be read.
   const odd = await makeApp({
     store: createMemoryStore({ usage: { day: '2026-11-11', used: 9 } }),
   });
-  assert.equal(odd.app.used(), 0);
+  assert.equal(odd.app.used(), MAX);
 });
 
 test('more /data entries than ever written: one entry, never fewer characters', async () => {
@@ -1139,4 +1164,114 @@ test('only a request never sent is given back, even when a later send joined its
   assert.equal(app.used(), 10, 'a 429 may have been processed: counted, never sent again');
   await clock.advance(HOUR);
   assert.equal(tts.calls.length, 3);
+});
+
+test('processedCharactersCount out of proportion: ignored with a warning (no text), kept across a restart', async () => {
+  const clock = testClock({ start: START });
+  const store = createMemoryStore();
+  const config = { ...CONFIG, max_text_chars: 2000, daily_char_limit: 100_000 };
+  const tts = fakeSpeech();
+  const { gladys, app, logger } = await makeApp({ store, tts, clock, config });
+  let expected = 0;
+  for (const [text, reported, counted] of [
+    ['Hello', 5e12, 5],
+    ['Hellp', 2 ** 50, 5],
+    ['Hellq', 3_000_000, 5],
+    ['Hellr', 21, 5], // more than 4 times the text
+    ['Hells', 20, 20], // 4 times the text: plausible
+    ['a'.repeat(2000), 2001, 2000], // past the bound of one request
+    ['b'.repeat(2000), 2000, 2000],
+    ['c'.repeat(500), 2000, 2000],
+  ]) {
+    tts.answer = () => ({ audio: MP3, characters: reported });
+    assert.equal((await gladys.fake.ttsSynthesize(text, 'en')).success, true, text);
+    expected += counted;
+    assert.equal(app.used(), expected, `${text.slice(0, 5)} ${reported}`);
+  }
+  const warnings = logger.lines.filter((l) => /ignored/.test(l));
+  assert.equal(warnings.length, 5);
+  assert.ok(
+    warnings.every((l) => !/Hell|aaaa/.test(l)),
+    'never the text',
+  );
+  await settle();
+  assert.equal(sum(store.data.usage), expected);
+  await app.stop();
+  // Restart: the same count, nothing lost, nothing locked.
+  const again = await makeApp({ store, clock, config });
+  assert.equal(again.app.used(), expected);
+  assert.equal((await again.gladys.fake.ttsSynthesize('Next', 'en')).success, true);
+});
+
+test('reserve budget: 5 different announcements at once never send more than 2 unsaved in all', async () => {
+  const clock = testClock({ start: START });
+  const store = createMemoryStore();
+  store.failSave = true;
+  const tts = fakeSpeech();
+  const { gladys } = await makeApp({ store, tts, clock });
+  assert.equal((await gladys.fake.ttsSynthesize('aaa', 'en')).success, true);
+  tts.answer = () =>
+    new Promise((resolve) => clock.timers.setTimeout(() => resolve({ audio: MP3 }), 3 * SECOND));
+  const pending = ['b', 'c', 'd', 'e', 'f'].map((c) => gladys.fake.ttsSynthesize(c, 'en'));
+  await settle();
+  // Far past every answer (a mutant that lets more leave fails, never hangs).
+  await clock.advance(30 * SECOND);
+  const results = await Promise.all(pending);
+  assert.equal(tts.calls.length, 2);
+  assert.equal(results.filter((r) => r.success).length, 1);
+  assert.ok(results.filter((r) => !r.success).every((r) => /reserve budget/.test(r.error)));
+});
+
+test('reserve budget: a send whose count was saved after all gives its place back', async () => {
+  const store = createMemoryStore();
+  store.failSave = true;
+  const { gladys, tts, app } = await makeApp({ store });
+  assert.equal((await gladys.fake.ttsSynthesize('a', 'en')).success, true); // 1 unsaved
+  store.failSave = false;
+  assert.equal((await gladys.fake.ttsSynthesize('b', 'en')).success, true); // saved
+  assert.equal(app.unsavedSends(), 1);
+  store.failSave = true;
+  assert.equal((await gladys.fake.ttsSynthesize('c', 'en')).success, true); // 2 unsaved
+  assert.equal((await gladys.fake.ttsSynthesize('d', 'en')).success, false);
+  assert.equal(tts.calls.length, 3);
+});
+
+test('reserve budget: a send stopped while its count was written gives its place back', async () => {
+  const store = createMemoryStore();
+  store.failSave = true;
+  const { gladys, app, clock } = await makeApp({ store });
+  store.save = () => new Promise(() => {});
+  const pending = gladys.fake.ttsSynthesize('Hello', 'en');
+  await settle();
+  assert.equal(app.unsavedSends(), 1, 'its place taken before the write');
+  const stopping = app.stop();
+  await clock.advance(SECOND + 1);
+  await stopping;
+  assert.equal((await pending).success, false);
+  assert.equal(app.unsavedSends(), 0);
+});
+
+test('stop never hangs on a write of /data that hangs (1 s at most)', async () => {
+  const store = createMemoryStore();
+  const { app, clock } = await makeApp({ store });
+  store.flush = () => new Promise(() => {});
+  let done = false;
+  app.stop().then(() => (done = true));
+  await settle();
+  assert.equal(done, false);
+  await clock.advance(SECOND + 1);
+  await settle();
+  assert.equal(done, true);
+});
+
+test('a 24 h limit shorter than the text bound: the text cut to the limit, never refused with 0 sent', async () => {
+  const config = { ...CONFIG, max_text_chars: 800, daily_char_limit: 500 };
+  const { gladys, tts, app, logger } = await makeApp({ config });
+  const ack = await gladys.fake.ttsSynthesize('x'.repeat(800), 'en');
+  assert.equal(ack.success, true);
+  assert.equal(tts.calls[0].text.length, 500);
+  assert.equal(app.used(), 500);
+  assert.ok(logger.lines.some((l) => /text cut to 500 characters \(limit 500\)/.test(l)));
+  const over = await gladys.fake.ttsSynthesize('y', 'en');
+  assert.match(over.error, /limit of 500 characters in 24 hours is reached \(500 sent/);
 });

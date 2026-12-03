@@ -34,7 +34,7 @@ Pour garder la facture sous contrôle :
 
 - **Longueur maximale d’un texte** (1 000 caractères par défaut, environ une minute de parole ; Inworld en accepte
   2 000 au plus) : un texte plus long est coupé avant l’envoi, sur une espace quand il y en a une dans la seconde
-  moitié.
+  moitié. Un texte n’est jamais plus long que la limite par 24 heures elle-même.
 - **Limite par 24 heures** (20 000 caractères par défaut, au plus environ 0,30 USD par jour sur TTS-2 Flash,
   0,50 USD sur TTS-2), sur une fenêtre **glissante** : chaque requête compte pendant les 24 heures qui suivent son
   départ. Elle est comptée en mémoire avant le départ de la requête et écrite dans `/data` (écriture attendue 1 s au
@@ -45,6 +45,10 @@ Pour garder la facture sous contrôle :
     une requête qui n’est certainement jamais partie (la connexion elle-même n’a pas pu s’ouvrir) est rendue.
   - Quand Inworld répond qu’il a traité plus de caractères que le texte envoyé (`usage.processedCharactersCount`),
     la différence est comptée aussi : le compte n’est jamais inférieur au texte envoyé ni à ce qu’Inworld indique.
+    Un chiffre hors de proportion (plus de 2 000, la limite d’Inworld pour une requête, ou plus de 4 fois le texte)
+    est ignoré et signalé dans le journal (sans le texte) : le texte envoyé reste compté.
+  - Au redémarrage, une entrée de `/data` illisible (compte négatif, trop grand, absent) compte pour la limite la
+    plus haute (10 000 000) pendant 24 heures : le compte ne repart jamais de 0.
 - **Budget de secours** : tant que `/data` n’a pas pu être lu (illisible, en lecture seule, mal monté) ou ne peut
   pas être écrit, le compte pourrait être perdu à un redémarrage ; au plus **2 requêtes** dont le compte n’a pas été
   enregistré peuvent alors partir en 24 heures (compte gardé en mémoire). Au-delà, rien n’est envoyé et le statut le

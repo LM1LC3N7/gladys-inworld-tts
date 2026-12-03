@@ -386,14 +386,14 @@
   {
     "name": "processed characters not added",
     "file": "src/app.js",
-    "from": "if (result.characters > chars) this.count(result.characters - chars);",
-    "to": ""
+    "from": "if (result.characters <= plausibleChars(chars)) this.count(result.characters - chars);",
+    "to": "if (result.characters <= plausibleChars(chars)) void 0;"
   },
   {
     "name": "processed characters replace the count",
     "file": "src/app.js",
-    "from": "if (result.characters > chars) this.count(result.characters - chars);",
-    "to": "if (result.characters !== undefined) this.refund(chars - result.characters, entry);"
+    "from": "if (result.characters > chars) {",
+    "to": "if (result.characters !== undefined) this.refund(chars - result.characters, entry);\n      if (result.characters > chars) {"
   },
   {
     "name": "window never slides",
@@ -446,8 +446,8 @@
   {
     "name": "bad /data chars accepted",
     "file": "src/app.js",
-    "from": "if (!Number.isFinite(at) || !isInt(chars, 1, 1e12)) continue;",
-    "to": "if (!Number.isFinite(at)) continue;"
+    "from": "Number.isFinite(chars) && chars >= 0 && chars <= MAX_DAILY_LIMIT ? Math.ceil(chars) : undefined",
+    "to": "Number.isFinite(chars) ? chars : undefined"
   },
   {
     "name": "no reserve budget",
@@ -464,7 +464,7 @@
   {
     "name": "unsaved sends not recorded",
     "file": "src/app.js",
-    "from": "if (!saved) this.unsaved.push(this.now());",
+    "from": "else if (reserved === undefined) this.unsaved.push(this.now());",
     "to": ""
   },
   {
@@ -494,8 +494,8 @@
   {
     "name": "stop during the write ignored",
     "file": "src/app.js",
-    "from": "        this.refund(chars, entry); // never sent\n        throw new Error(t('stopped', lang));",
-    "to": "        this.refund(chars, entry); // never sent"
+    "from": "        unreserve();\n        throw new Error(t('stopped', lang));",
+    "to": "        unreserve();"
   },
   {
     "name": "not counted before sending",
@@ -580,5 +580,83 @@
     "file": "src/config.js",
     "from": "const KEY = /^[A-Za-z0-9+/]{16,1024}={0,2}$/;",
     "to": "const KEY = /^\\S{16,1024}$/;"
+  },
+  {
+    "name": "unreadable /data read as empty",
+    "file": "src/store.js",
+    "from": "throw new StoreUnreadable(err?.code ?? 'error');",
+    "to": "return {};"
+  },
+  {
+    "name": "/data read without the 1 MB bound",
+    "file": "src/store.js",
+    "from": "if (text.length > MAX_BYTES) throw",
+    "to": "if (false) throw"
+  },
+  {
+    "name": "torn /data not set aside as .bad",
+    "file": "src/store.js",
+    "from": "      await this.setAside();\n      return {};",
+    "to": "      return {};"
+  },
+  {
+    "name": "foreign JSON (array) not set aside as .bad",
+    "file": "src/store.js",
+    "from": "set aside like a torn file.\n    await this.setAside();",
+    "to": "set aside like a torn file."
+  },
+  {
+    "name": "/data that cannot be set aside read as empty",
+    "file": "src/store.js",
+    "from": "throw new StoreUnreadable(err?.code ?? 'unparsable');",
+    "to": "return;"
+  },
+  {
+    "name": "processedCharactersCount without a plausible bound",
+    "file": "src/app.js",
+    "from": "if (result.characters <= plausibleChars(chars)) this.count",
+    "to": "if (true) this.count"
+  },
+  {
+    "name": "processedCharactersCount not bound to 4 times the text",
+    "file": "src/app.js",
+    "from": "Math.min(MAX_TEXT_CHARS, 4 * chars)",
+    "to": "MAX_TEXT_CHARS"
+  },
+  {
+    "name": "unreadable /data usage entry dropped",
+    "file": "src/app.js",
+    "from": "chars = MAX_DAILY_LIMIT;\n        }",
+    "to": "continue;\n        }"
+  },
+  {
+    "name": "reserve place taken after the write",
+    "file": "src/app.js",
+    "from": "const reserved = this.degraded() ? this.now() : undefined;",
+    "to": "const reserved = undefined;"
+  },
+  {
+    "name": "reserve place kept when the count was saved",
+    "file": "src/app.js",
+    "from": "if (saved) unreserve();",
+    "to": ""
+  },
+  {
+    "name": "reserve place kept when stopped before sending",
+    "file": "src/app.js",
+    "from": "unreserve();\n        throw new Error(t('stopped', lang));",
+    "to": "throw new Error(t('stopped', lang));"
+  },
+  {
+    "name": "stop waits for /data without bound",
+    "file": "src/app.js",
+    "from": "await within(Promise.resolve(this.store.flush?.()), SAVE_BUDGET_MS, this.timers);",
+    "to": "await this.store.flush?.();"
+  },
+  {
+    "name": "text bound not capped by the 24 h limit",
+    "file": "src/app.js",
+    "from": "Math.min(cfg.maxTextChars, cfg.dailyLimit)",
+    "to": "cfg.maxTextChars"
   }
 ]

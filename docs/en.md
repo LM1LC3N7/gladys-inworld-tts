@@ -31,7 +31,8 @@ are cheaper per character. About 1,000 characters make a minute of speech.
 To keep the bill under control:
 
 - **Maximum length of a text** (default 1,000 characters, about a minute of speech; Inworld takes 2,000 at most):
-  a longer text is cut before it is sent, at a space when there is one in the second half.
+  a longer text is cut before it is sent, at a space when there is one in the second half. A text is never longer
+  than the 24-hour limit itself.
 - **Limit per 24 hours** (default 20,000 characters, at most about 0.30 USD a day on TTS-2 Flash, 0.50 USD on
   TTS-2), over a **sliding** window: each request counts for the 24 hours after it left. It is counted in memory
   before the request leaves and written to `/data` (the write waited for 1 s at most); once reached, nothing more
@@ -40,7 +41,11 @@ To keep the bill under control:
     every error status (400, 402, 403, 429, 5xx…), since Inworld does not document any of them as unbilled. Only a
     request that certainly never left (the connection itself could not be opened) is given back.
   - When Inworld answers that it processed more characters than the text sent (`usage.processedCharactersCount`),
-    the difference is counted too: the count is never below the text sent nor below what Inworld reports.
+    the difference is counted too: the count is never below the text sent nor below what Inworld reports. A figure
+    out of proportion (more than 2,000, Inworld's bound for one request, or more than 4 times the text) is ignored
+    and noted in the log (without the text): the text sent stays counted.
+  - At a restart, an entry of `/data` that cannot be read (a count negative, too large, missing) counts as the
+    highest limit (10,000,000) for 24 hours: the count never starts again from 0.
 - **Reserve budget**: as long as `/data` could not be read (unreadable, read-only, mounted wrongly) or cannot be
   written, the count could be lost at a restart, so at most **2 requests** whose count was not saved may leave in
   24 hours (kept in memory). Past them, nothing is sent and the status says so; it lifts as soon as `/data` can be

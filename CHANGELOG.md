@@ -30,3 +30,16 @@ the notes of the version's GitHub Release.
   button succeeds; a pause after a throttling, a server error or HTTP 402
   (60 s doubled up to 1 h, `Retry-After` up to 6 h), kept across a restart.
 - "Test the voice" button.
+
+### Fixed (review r1, before the first release)
+
+- A `processedCharactersCount` out of proportion (above 2,000, Inworld's bound
+  for one request, or 4 times the text) is ignored with a warning instead of
+  locking the module, and an unreadable `/data` entry counts as the highest
+  limit instead of being dropped (the count never starts again from 0).
+- The reserve budget holds for requests at the same moment: its place is taken
+  before the count is written (never more than 2 unsaved requests).
+- `stop()` waits 1 s at most for a write of `/data` that hangs.
+- A 24 h limit below the text bound cuts the text to the limit instead of
+  refusing it with "0 sent".
+- Tests of `/data` reading that do not rely on `chmod` (they run as root too).

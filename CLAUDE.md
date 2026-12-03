@@ -59,7 +59,9 @@ scripts/                          cover.png generator, mutation runner and list
   `inworld-tts-2`) are sent; never a retry; never a redirect followed; each
   text cut to `max_text_chars` (2,000 at most, Inworld's bound); the limit
   over a sliding 24 h (20,000 characters by default) counted BEFORE a request
-  leaves, in UTF-16 code units, never below `usage.processedCharactersCount`;
+  leaves, in UTF-16 code units, never below `usage.processedCharactersCount`
+  (a figure above 2,000 or 4 times the text ignored, logged without the text;
+  an unreadable /data entry counted as the highest limit, never as 0);
   given back only when the connection never opened (no Inworld status is
   documented as unbilled: 400, 402, 403, 429, 5xx stay counted). While /data
   is unread or cannot be written, at most 2 requests whose count was not

@@ -39,6 +39,7 @@ import {
   CONFIG_WAIT_MS,
   DEADLINE_MS,
   LANGUAGES,
+  MAX_DAILY_LIMIT,
   MAX_IN_FLIGHT,
   MAX_TEXT_CHARS,
   MAX_WAITING,
@@ -89,6 +90,24 @@ function within(promise, ms, timers, fallback) {
  * character outside the Basic Multilingual Plane, an emoji, counts 2).
  */
 export const billableChars = (text) => text.length;
+
+/**
+ * The most Inworld can plausibly say it processed for a text of `chars` UTF-16
+ * code units: never more than its own bound for one request (2,000), nor more
+ * than 4 times the text (a UTF-16 code unit is at most 3 bytes of UTF-8). A
+ * larger figure is ignored (the text sent is counted): a wrong answer must
+ * neither lock the module nor be thrown away at the next restart.
+ */
+export const plausibleChars = (chars) => Math.min(MAX_TEXT_CHARS, 4 * chars);
+
+/**
+ * A count read from /data: a number from 0 to the highest limit, rounded up;
+ * anything else (larger, negative, a string, missing) is unknown and counts as
+ * the highest limit: an entry that cannot be read never makes the count start
+ * again from 0.
+ */
+const readChars = (chars) =>
+  Number.isFinite(chars) && chars >= 0 && chars <= MAX_DAILY_LIMIT ? Math.ceil(chars) : undefined;
 
 /**
  * The text cleaned: control characters, U+FFFE, U+FFFF and lone surrogates
@@ -188,7 +207,8 @@ export class InworldTtsApp {
     for (const w of this.configWaiters.splice(0)) w();
     this.client?.destroy();
     this.client = null;
-    await this.store.flush?.();
+    // A write of /data that hangs never holds the stop (1 s at most).
+    await within(Promise.resolve(this.store.flush?.()), SAVE_BUDGET_MS, this.timers);
   }
 
   // --- Configuration -----------------------------------------------------------
@@ -293,18 +313,29 @@ export class InworldTtsApp {
   merge(data) {
     const now = this.now();
     const wall = this.wallNow();
-    const usage = data?.usage;
+    // Not a list (a foreign file): one entry that cannot be read.
+    const usage = data?.usage == null || Array.isArray(data.usage) ? data?.usage : [data.usage];
     if (Array.isArray(usage)) {
       const read = [];
+      let unknown = 0;
       for (const entry of usage.slice(0, USAGE_MAX_ENTRIES)) {
-        if (!Array.isArray(entry) || entry.length !== 2) continue;
-        const [at, chars] = entry;
-        if (!Number.isFinite(at) || !isInt(chars, 1, 1e12)) continue;
-        const age = wall - at;
+        const [at, raw] = Array.isArray(entry) ? entry : [];
+        let chars = readChars(raw);
+        if (chars === undefined) {
+          unknown += 1;
+          chars = MAX_DAILY_LIMIT;
+        }
+        // A send time that cannot be read: counted from now, for a full 24 h.
+        const age = Number.isFinite(at) ? wall - at : 0;
         if (age >= WINDOW_MS) continue;
         // A send time ahead of the clock (clock behind, or was ahead when
         // /data was written): counted from now, for a full 24 h.
-        read.push({ at: now - Math.max(0, age), chars });
+        if (chars > 0) read.push({ at: now - Math.max(0, age), chars });
+      }
+      if (unknown) {
+        this.logger.warn(
+          `/data: ${unknown} usage entries unreadable, each counted as ${MAX_DAILY_LIMIT} characters`,
+        );
       }
       // More entries than this process ever writes: a foreign file, never
       // a reason to count less: they become one entry, as late as the latest.
@@ -544,10 +575,12 @@ export class InworldTtsApp {
     const cfg = this.config;
     if (!cfg) throw new Error(t('config_unread', lang));
     if (!cfg.ok) throw new Error(t(cfg.reason, lang));
-    const { text, cut } = cleanText(rawText, cfg.maxTextChars);
+    // Never longer than the 24 h limit itself (a limit of 500 with texts of
+    // 800: cut to 500, never refused with "0 sent").
+    const bound = Math.min(cfg.maxTextChars, cfg.dailyLimit);
+    const { text, cut } = cleanText(rawText, bound);
     if (!text) throw new Error(t('empty_text', lang));
-    if (cut)
-      this.logger.info(`text cut to ${billableChars(text)} characters (limit ${cfg.maxTextChars})`);
+    if (cut) this.logger.info(`text cut to ${billableChars(text)} characters (limit ${bound})`);
     const spoken = languageOf(cfg, language);
     const pick = (c) => ({ voice: voiceOf(c, spoken), language: LOCALES[spoken] });
     const picked = pick(cfg);
@@ -624,14 +657,25 @@ export class InworldTtsApp {
       // matters more than a fraction of a cent). The status then says the
       // count is not saved; a crash at that moment may lose this request.
       const entry = this.count(chars);
+      // Degraded: its place in the reserve budget taken now, before the first
+      // await (two requests at once never both pass the guard).
+      const reserved = this.degraded() ? this.now() : undefined;
+      if (reserved !== undefined) this.unsaved.push(reserved);
+      const unreserve = () => {
+        const i = reserved === undefined ? -1 : this.unsaved.indexOf(reserved);
+        if (i >= 0) this.unsaved.splice(i, 1);
+      };
       const saved = await within(this.save(), SAVE_BUDGET_MS, this.timers, false);
       if (!saved) this.setPersisted(false);
       if (this.stopped) {
         this.refund(chars, entry); // never sent
+        unreserve();
         throw new Error(t('stopped', lang));
       }
-      // Not saved: one of the 2 requests allowed in 24 h while degraded.
-      if (!saved) this.unsaved.push(this.now());
+      // Saved: not one of the reserve budget. Not saved: one of the 2
+      // requests allowed in 24 h while degraded.
+      if (saved) unreserve();
+      else if (reserved === undefined) this.unsaved.push(this.now());
       const started = this.now();
       let result;
       try {
@@ -641,8 +685,16 @@ export class InworldTtsApp {
         throw new Error(this.message(err, lang), { cause: err });
       }
       // Inworld says it processed more than the text sent: the difference
-      // counts too (never less than what Inworld bills).
-      if (result.characters > chars) this.count(result.characters - chars);
+      // counts too (never less than what Inworld bills), unless the figure
+      // is out of proportion (ignored, said in the log without the text).
+      if (result.characters > chars) {
+        if (result.characters <= plausibleChars(chars)) this.count(result.characters - chars);
+        else {
+          this.logger.warn(
+            `Inworld said it processed ${result.characters} characters for ${chars} sent; ignored (more than ${plausibleChars(chars)})`,
+          );
+        }
+      }
       this.succeededWith(cfg);
       const kb = Math.round(result.audio.length / 1024);
       this.logger.info(
