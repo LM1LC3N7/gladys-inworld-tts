@@ -114,3 +114,7 @@
   equivalent mutant), the early one only spares decoding a bounded 7 MB.
 - **ws 8.23.1** in the lock (`npm audit fix`, GHSA-37g9-w4hg-h9qr in the SDK's
   `ws` 8.0.0 to 8.22.2).
+
+## Next patch
+
+- Review r2 minors (`_lots/lot27/reviews/inworld-tts-r2.md`): docs should say how to lift the 24 h lock left by an unreadable /data entry (delete `/data/inworld-tts.json`); say in the `daily_char_limit` description of the manifest (en, fr) that the text is cut at the limit; `src/app.js:660` reserves a spare-budget slot only when `degraded()` at the guard, so a rare case (unsaved send still in the 24 h, /data back, slow writes, 2 simultaneous announcements) gives 3 sends: always reserve, remove when `saved`.
