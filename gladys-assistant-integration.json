@@ -1,177 +1,291 @@
 {
   "manifest_version": 1,
-  "type": "device",
-  "name": "Demo Devices Template",
+  "type": "tts",
+  "name": "Inworld TTS",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Low-cost Inworld TTS voices for Gladys announcements, with your API key.",
+    "fr": "Voix Inworld TTS à bas coût pour les annonces de Gladys, avec votre clé d’API."
   },
-  "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
-  "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
-  "transports": ["local", "cloud"],
+  "version": "0.1.0",
+  "docker_image": "ghcr.io/lm1lc3n7/gladys-inworld-tts:0.1.0",
+  "gladys_version": ">=5.3.0",
+  "cover_image": "https://raw.githubusercontent.com/LM1LC3N7/gladys-inworld-tts/main/cover.png",
+  "categories": ["assistants"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Your Inworld account",
+        "fr": "Votre compte Inworld"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Inworld bills text to speech per character of text sent, spaces and punctuation included (an emoji counts 2): 15 USD per million characters for TTS-2 Flash, 25 USD for TTS-2 (On-Demand plan, lower on paid plans). 1,000 characters is about a minute of speech. In the Inworld Portal, create an API key and copy its “Basic (Base64)” credentials.",
+        "fr": "Inworld facture la synthèse vocale au caractère de texte envoyé, espaces et ponctuation compris (un emoji compte 2) : 15 USD le million de caractères pour TTS-2 Flash, 25 USD pour TTS-2 (offre On-Demand, moins sur les offres payantes). 1 000 caractères font environ une minute de parole. Dans le Portal Inworld, créez une clé d’API et copiez ses identifiants « Basic (Base64) »."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://inworld.ai/pricing",
+          "label": {
+            "en": "Inworld prices",
+            "fr": "Tarifs Inworld"
+          }
+        },
+        {
+          "url": "https://platform.inworld.ai/",
+          "label": {
+            "en": "Inworld Portal (API keys)",
+            "fr": "Portal Inworld (clés d’API)"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "api_key",
+      "type": "secret",
+      "label": {
+        "en": "API key (Base64)",
+        "fr": "Clé d’API (Base64)"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "Kept by Gladys in its database, never shown again, sent only to Inworld.",
+        "fr": "Gardée par Gladys dans sa base, jamais réaffichée, envoyée seulement à Inworld."
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
-      },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
+      "key": "model",
       "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
+      "label": {
+        "en": "Model",
+        "fr": "Modèle"
+      },
+      "description": {
+        "en": "TTS-2 Flash: the cheapest and fastest (15 USD per million characters). TTS-2: the best quality (25 USD per million). The older deprecated models are not offered.",
+        "fr": "TTS-2 Flash : le moins cher et le plus rapide (15 USD le million de caractères). TTS-2 : la meilleure qualité (25 USD le million). Les anciens modèles dépréciés ne sont pas proposés."
+      },
       "required": false,
-      "default": "celsius",
+      "default": "inworld-tts-2-flash",
       "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
+        {
+          "value": "inworld-tts-2-flash",
+          "label": {
+            "en": "TTS-2 Flash (recommended)",
+            "fr": "TTS-2 Flash (recommandé)"
+          }
+        },
+        {
+          "value": "inworld-tts-2",
+          "label": {
+            "en": "TTS-2",
+            "fr": "TTS-2"
+          }
+        }
       ]
     },
     {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
+      "key": "voice_fr",
+      "type": "string",
+      "label": {
+        "en": "French voice",
+        "fr": "Voix française"
+      },
       "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+        "en": "Optional. The voice ID shown in the Inworld voice library or Portal: a built-in voice (e.g. Ashley, Dennis) or one of your workspace (workspace__voice). Empty: the voice of the default language, else Ashley. Inworld speaks the language with any voice; a voice native to it sounds best.",
+        "fr": "Facultatif. L’identifiant de voix affiché dans la bibliothèque de voix ou le Portal Inworld : une voix intégrée (par ex. Ashley, Dennis) ou une voix de votre espace (espace__voix). Vide : la voix de la langue par défaut, sinon Ashley. Inworld parle la langue avec n’importe quelle voix ; une voix native de cette langue sonne mieux."
+      },
+      "required": false
+    },
+    {
+      "key": "voice_en",
+      "type": "string",
+      "label": {
+        "en": "English voice",
+        "fr": "Voix anglaise"
+      },
+      "description": {
+        "en": "Optional. The voice ID shown in the Inworld voice library or Portal: a built-in voice (e.g. Ashley, Dennis) or one of your workspace (workspace__voice). Empty: the voice of the default language, else Ashley. Inworld speaks the language with any voice; a voice native to it sounds best.",
+        "fr": "Facultatif. L’identifiant de voix affiché dans la bibliothèque de voix ou le Portal Inworld : une voix intégrée (par ex. Ashley, Dennis) ou une voix de votre espace (espace__voix). Vide : la voix de la langue par défaut, sinon Ashley. Inworld parle la langue avec n’importe quelle voix ; une voix native de cette langue sonne mieux."
+      },
+      "required": false
+    },
+    {
+      "key": "voice_de",
+      "type": "string",
+      "label": {
+        "en": "German voice",
+        "fr": "Voix allemande"
+      },
+      "description": {
+        "en": "Optional. The voice ID shown in the Inworld voice library or Portal: a built-in voice (e.g. Ashley, Dennis) or one of your workspace (workspace__voice). Empty: the voice of the default language, else Ashley. Inworld speaks the language with any voice; a voice native to it sounds best.",
+        "fr": "Facultatif. L’identifiant de voix affiché dans la bibliothèque de voix ou le Portal Inworld : une voix intégrée (par ex. Ashley, Dennis) ou une voix de votre espace (espace__voix). Vide : la voix de la langue par défaut, sinon Ashley. Inworld parle la langue avec n’importe quelle voix ; une voix native de cette langue sonne mieux."
+      },
+      "required": false
+    },
+    {
+      "key": "default_language",
+      "type": "select",
+      "label": {
+        "en": "Language when unknown",
+        "fr": "Langue si inconnue"
+      },
+      "description": {
+        "en": "The voice used when Gladys sends no language, or another one.",
+        "fr": "La voix utilisée quand Gladys n’envoie pas de langue, ou une autre."
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": "en",
+      "options": [
+        {
+          "value": "fr",
+          "label": {
+            "en": "French",
+            "fr": "Français"
+          }
+        },
+        {
+          "value": "en",
+          "label": {
+            "en": "English",
+            "fr": "Anglais"
+          }
+        },
+        {
+          "value": "de",
+          "label": {
+            "en": "German",
+            "fr": "Allemand"
+          }
+        }
+      ]
+    },
+    {
+      "key": "speed",
+      "type": "select",
+      "label": {
+        "en": "Speaking speed",
+        "fr": "Vitesse de parole"
+      },
+      "required": false,
+      "default": "1",
+      "options": [
+        {
+          "value": "0.8",
+          "label": {
+            "en": "Slow (0.8×)",
+            "fr": "Lente (0,8×)"
+          }
+        },
+        {
+          "value": "0.9",
+          "label": {
+            "en": "A little slow (0.9×)",
+            "fr": "Un peu lente (0,9×)"
+          }
+        },
+        {
+          "value": "1",
+          "label": {
+            "en": "Normal",
+            "fr": "Normale"
+          }
+        },
+        {
+          "value": "1.1",
+          "label": {
+            "en": "A little fast (1.1×)",
+            "fr": "Un peu rapide (1,1×)"
+          }
+        },
+        {
+          "value": "1.25",
+          "label": {
+            "en": "Fast (1.25×)",
+            "fr": "Rapide (1,25×)"
+          }
+        }
+      ]
+    },
+    {
+      "key": "daily_char_limit",
+      "type": "number",
+      "label": {
+        "en": "Limit per 24 hours (characters)",
+        "fr": "Limite par 24 heures (caractères)"
+      },
+      "description": {
+        "en": "Nothing more is sent to Inworld once this many characters were sent in the last 24 hours (sliding). The default, 20,000 characters, costs at most about 0.30 USD a day on TTS-2 Flash, 0.50 USD on TTS-2. A request that may have been billed stays counted; a clip served from memory (the same sentence again) is not counted.",
+        "fr": "Plus rien n’est envoyé à Inworld une fois ce nombre de caractères envoyé ces dernières 24 heures (fenêtre glissante). La valeur par défaut, 20 000 caractères, coûte au plus environ 0,30 USD par jour sur TTS-2 Flash, 0,50 USD sur TTS-2. Une requête qui a pu être facturée reste comptée ; un clip resservi depuis la mémoire (la même phrase à nouveau) n’est pas compté."
+      },
+      "required": false,
+      "default": 20000,
+      "min": 500,
+      "max": 10000000
+    },
+    {
+      "key": "max_text_chars",
+      "type": "number",
+      "label": {
+        "en": "Maximum length of a text (characters)",
+        "fr": "Longueur maximale d’un texte (caractères)"
+      },
+      "description": {
+        "en": "A longer text is cut (at a space when possible) before it is sent: 1,000 characters is about a minute of speech. Inworld takes 2,000 at most.",
+        "fr": "Un texte plus long est coupé (sur une espace si possible) avant l’envoi : 1 000 caractères font environ une minute de parole. Inworld en accepte 2 000 au plus."
+      },
+      "required": false,
+      "default": 1000,
+      "min": 100,
+      "max": 2000
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
-    }
-  ],
-  "scene_triggers": [
-    {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
-      "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+      "key": "test_voice",
+      "label": {
+        "en": "Test the voice",
+        "fr": "Tester la voix"
       },
+      "description": {
+        "en": "Asks Inworld for a short sentence (about 45 billed characters) with the saved settings and says how it went. Nothing is played.",
+        "fr": "Demande à Inworld une courte phrase (environ 45 caractères facturés) avec les réglages enregistrés et dit comment cela s’est passé. Rien n’est joué."
+      },
+      "timeout_seconds": 30,
       "fields": [
         {
-          "key": "device",
+          "key": "language",
           "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "label": {
+            "en": "Voice to test",
+            "fr": "Voix à tester"
+          },
+          "required": false,
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "fr",
+              "label": {
+                "en": "French voice",
+                "fr": "Voix française"
+              }
+            },
+            {
+              "value": "en",
+              "label": {
+                "en": "English voice",
+                "fr": "Voix anglaise"
+              }
+            },
+            {
+              "value": "de",
+              "label": {
+                "en": "German voice",
+                "fr": "Voix allemande"
+              }
+            }
           ]
         }
-      ],
-      "variables": [
-        {
-          "key": "target",
-          "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
-        }
       ]
-    }
-  ],
-  "scene_actions": [
-    {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
-      },
-      "timeout_seconds": 15,
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ],
-      "outputs": [
-        {
-          "key": "signalled",
-          "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
-        }
-      ]
-    }
-  ],
-  "widgets": [
-    {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
-      },
-      "icon": "activity",
-      "action_timeout_seconds": 15
     }
   ]
 }

@@ -1,0 +1,584 @@
+[
+  {
+    "name": "refused keys sent again",
+    "file": "src/app.js",
+    "from": "if (!allowRefused && this.isRefused(cfg)) throw",
+    "to": "if (false) throw"
+  },
+  {
+    "name": "no pause gate",
+    "file": "src/app.js",
+    "from": "    if (left > 0) {\n      throw new Error(",
+    "to": "    if (false) {\n      throw new Error("
+  },
+  {
+    "name": "pause never doubled",
+    "file": "src/app.js",
+    "from": "this.pauseStep ? Math.min(this.pauseStep * 2, PAUSE_MAX_MS) : PAUSE_MIN_MS",
+    "to": "PAUSE_MIN_MS"
+  },
+  {
+    "name": "pause doubled without a ceiling",
+    "file": "src/app.js",
+    "from": "Math.min(this.pauseStep * 2, PAUSE_MAX_MS)",
+    "to": "this.pauseStep * 2"
+  },
+  {
+    "name": "Retry-After unbounded",
+    "file": "src/app.js",
+    "from": "Math.min(err.retryAfterMs, RETRY_AFTER_MAX_MS)",
+    "to": "err.retryAfterMs"
+  },
+  {
+    "name": "far future pause from /data accepted",
+    "file": "src/app.js",
+    "from": "if (left > 0 && left <= RETRY_AFTER_MAX_MS) {",
+    "to": "if (left > 0) {"
+  },
+  {
+    "name": "402 does not pause",
+    "file": "src/app.js",
+    "from": "const PAUSING = new Set(['throttled', 'unavailable', 'no_credit']);",
+    "to": "const PAUSING = new Set(['throttled', 'unavailable']);"
+  },
+  {
+    "name": "credit pause not kept in /data",
+    "file": "src/app.js",
+    "from": "if (pause.credit === true) this.pauseCredit = true;",
+    "to": ""
+  },
+  {
+    "name": "cut not at a space",
+    "file": "src/app.js",
+    "from": "if (space >= kept.length / 2) kept = kept.slice(0, space);",
+    "to": ""
+  },
+  {
+    "name": "clip read without bound",
+    "file": "src/inworld.js",
+    "from": "if (size > max) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "no deadline on the request",
+    "file": "src/app.js",
+    "from": "const timer = this.timers.setTimeout(() => controller.abort(), left);",
+    "to": "const timer = undefined;"
+  },
+  {
+    "name": "queue unbounded",
+    "file": "src/app.js",
+    "from": "if (this.waiting.length >= MAX_WAITING)",
+    "to": "if (false)"
+  },
+  {
+    "name": "in flight unbounded",
+    "file": "src/app.js",
+    "from": "if (this.inFlight < MAX_IN_FLIGHT) {",
+    "to": "if (true) {"
+  },
+  {
+    "name": "/data written before it was read",
+    "file": "src/app.js",
+    "from": "    if (!this.storeReady) return Promise.resolve(false);\n",
+    "to": ""
+  },
+  {
+    "name": "second read of /data while one hangs",
+    "file": "src/app.js",
+    "from": "if (this.loading || this.storeReady || this.stopped) return this.loading;",
+    "to": "if (this.storeReady || this.stopped) return this.loading;"
+  },
+  {
+    "name": "/data read once only",
+    "file": "src/app.js",
+    "from": "          this.loadStore();\n        }, STORE_RETRY_MS);",
+    "to": "        }, STORE_RETRY_MS);"
+  },
+  {
+    "name": "first /data read not awaited",
+    "file": "src/app.js",
+    "from": "waits.push(within(this.firstLoad, STORE_LOAD_BUDGET_MS, this.timers));",
+    "to": "void 0;"
+  },
+  {
+    "name": "getConfig retried once",
+    "file": "src/app.js",
+    "from": "          this.refreshConfig(Math.min(delay * 2, CONFIG_RETRY_MAX_MS));\n",
+    "to": ""
+  },
+  {
+    "name": "getConfig spacing not growing",
+    "file": "src/app.js",
+    "from": "this.refreshConfig(Math.min(delay * 2, CONFIG_RETRY_MAX_MS));",
+    "to": "this.refreshConfig(delay);"
+  },
+  {
+    "name": "client kept after a key change",
+    "file": "src/app.js",
+    "from": "if (!this.client || this.clientKey !== key) {",
+    "to": "if (!this.client) {"
+  },
+  {
+    "name": "new key blocked in the same process",
+    "file": "src/app.js",
+    "from": "if (this.refusedFull) return this.refusedFull === sha256(credsOf(cfg));",
+    "to": "if (this.refusedFull && false) return true;"
+  },
+  {
+    "name": "one print only after a restart",
+    "file": "src/app.js",
+    "from": "return a === refused.fp[0] && b === refused.fp[1];",
+    "to": "return a === refused.fp[0];"
+  },
+  {
+    "name": "success does not lift the refusal",
+    "file": "src/app.js",
+    "from": "    this.refused = null;\n    this.refusedFull = null;\n    this.succeeded = { key: cfg.key };",
+    "to": "    this.succeeded = { key: cfg.key };"
+  },
+  {
+    "name": "Test button blocked by a refusal",
+    "file": "src/app.js",
+    "from": "      allowRefused: true,\n",
+    "to": ""
+  },
+  {
+    "name": "status sent at every call",
+    "file": "src/app.js",
+    "from": "if (id === this.lastStatus) return;",
+    "to": ""
+  },
+  {
+    "name": "cache key without the voice",
+    "file": "src/app.js",
+    "from": "sha256(JSON.stringify([model, voice, speed, language, text]))",
+    "to": "sha256(JSON.stringify([model, speed, language, text]))"
+  },
+  {
+    "name": "cache key without the model",
+    "file": "src/app.js",
+    "from": "sha256(JSON.stringify([model, voice, speed, language, text]))",
+    "to": "sha256(JSON.stringify([voice, speed, language, text]))"
+  },
+  {
+    "name": "cache never expires",
+    "file": "src/app.js",
+    "from": "if (this.now() - hit.at > CACHE_TTL_MS) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "cache unbounded",
+    "file": "src/app.js",
+    "from": "if (this.cache.size <= CACHE_MAX_ENTRIES && this.cacheChars <= CACHE_MAX_CHARS) break;",
+    "to": "break;"
+  },
+  {
+    "name": "control characters kept",
+    "file": "src/app.js",
+    "from": ".replace(/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f]/g, ' ')",
+    "to": ""
+  },
+  {
+    "name": "lone surrogates kept",
+    "file": "src/app.js",
+    "from": ".replace(/[\\uFFFE\\uFFFF]|[\\uD800-\\uDFFF]/gu, ' ')",
+    "to": ""
+  },
+  {
+    "name": "timeout of the waiters removed",
+    "file": "src/app.js",
+    "from": "          reject(new Error(t('timeout', lang)));",
+    "to": ""
+  },
+  {
+    "name": "stop leaves the store timer",
+    "file": "src/app.js",
+    "from": "for (const timer of [this.configTimer, this.storeTimer]) this.timers.clearTimeout(timer);",
+    "to": "this.timers.clearTimeout(this.configTimer);"
+  },
+  {
+    "name": "identical requests not shared",
+    "file": "src/app.js",
+    "from": "    if (inFlight) return inFlight;\n",
+    "to": ""
+  },
+  {
+    "name": "fixed salt",
+    "file": "src/app.js",
+    "from": "randomBytes(16).toString('hex')",
+    "to": "'0123456789abcdef0123456789abcdef'"
+  },
+  {
+    "name": "slow write not flagged",
+    "file": "src/app.js",
+    "from": "      if (!saved) this.setPersisted(false);\n",
+    "to": ""
+  },
+  {
+    "name": "count written after the answer",
+    "file": "src/app.js",
+    "from": "const saved = await within(this.save(), SAVE_BUDGET_MS, this.timers, false);",
+    "to": "const saved = true;"
+  },
+  {
+    "name": "directory not synced after the rename",
+    "file": "src/store.js",
+    "from": "        await dir.sync();\n",
+    "to": ""
+  },
+  {
+    "name": "403 taken as a refusal",
+    "file": "src/inworld.js",
+    "from": "if (status === 403) return new SpeechError('denied'",
+    "to": "if (status === 403) return new SpeechError('refused'"
+  },
+  {
+    "name": "402 taken as a refusal",
+    "file": "src/inworld.js",
+    "from": "    return new SpeechError('no_credit',",
+    "to": "    return new SpeechError('refused',"
+  },
+  {
+    "name": "401 not a refusal",
+    "file": "src/inworld.js",
+    "from": "if (status === 401) return new SpeechError('refused'",
+    "to": "if (status === 401) return new SpeechError('invalid'"
+  },
+  {
+    "name": "429 without a pause",
+    "file": "src/inworld.js",
+    "from": "    return new SpeechError('throttled',",
+    "to": "    return new SpeechError('invalid',"
+  },
+  {
+    "name": "redirect followed",
+    "file": "src/inworld.js",
+    "from": "redirect: 'manual',",
+    "to": "redirect: 'follow',"
+  },
+  {
+    "name": "refused connection counted as sent",
+    "file": "src/inworld.js",
+    "from": "sent: !NOT_SENT.has(code)",
+    "to": "sent: true"
+  },
+  {
+    "name": "cut connection taken as never sent",
+    "file": "src/inworld.js",
+    "from": "sent: !NOT_SENT.has(code)",
+    "to": "sent: false"
+  },
+  {
+    "name": "foreign error code shown",
+    "file": "src/inworld.js",
+    "from": "typeof code === 'string' && /^[A-Z_]{2,40}$/.test(code) ? code : 'network'",
+    "to": "String(code)"
+  },
+  {
+    "name": "MP3 bytes not checked",
+    "file": "src/inworld.js",
+    "from": "if (!looksLikeMp3(audio)) throw",
+    "to": "if (false) throw"
+  },
+  {
+    "name": "key not refused when malformed",
+    "file": "src/config.js",
+    "from": "if (!KEY.test(key)) return",
+    "to": "if (false) return"
+  },
+  {
+    "name": "unknown model accepted",
+    "file": "src/config.js",
+    "from": "if (model.bad) return",
+    "to": "if (false) return"
+  },
+  {
+    "name": "voice id not checked",
+    "file": "src/config.js",
+    "from": "if (id === undefined) return { ok: false, reason: 'voice_invalid' };",
+    "to": ""
+  },
+  {
+    "name": "limit decimal accepted",
+    "file": "src/config.js",
+    "from": "if (typeof raw === 'string' && !/^\\d+$/.test(text(raw))) return undefined;",
+    "to": ""
+  },
+  {
+    "name": "non-string choice taken as the default",
+    "file": "src/config.js",
+    "from": "if (value !== undefined && value !== null && typeof value !== 'string') return { bad: true };",
+    "to": ""
+  },
+  {
+    "name": "reserve budget ignores a /data never read",
+    "file": "src/app.js",
+    "from": "return !this.storeReady || this.persisted === false;",
+    "to": "return this.persisted === false;"
+  },
+  {
+    "name": "reserve budget ignores a failed write",
+    "file": "src/app.js",
+    "from": "return !this.storeReady || this.persisted === false;",
+    "to": "return !this.storeReady;"
+  },
+  {
+    "name": "language missing from the cache key",
+    "file": "src/app.js",
+    "from": "sha256(JSON.stringify([model, voice, speed, language, text]))",
+    "to": "sha256(JSON.stringify([model, voice, speed, text]))"
+  },
+  {
+    "name": "opaque redirect classified as invalid",
+    "file": "src/inworld.js",
+    "from": "if (type === 'opaqueredirect' || status === 0) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "limit not checked",
+    "file": "src/app.js",
+    "from": "if (used + chars > cfg.dailyLimit) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "limit off by the request size",
+    "file": "src/app.js",
+    "from": "if (used + chars > cfg.dailyLimit) {",
+    "to": "if (used > cfg.dailyLimit) {"
+  },
+  {
+    "name": "an answered error given back",
+    "file": "src/app.js",
+    "from": "if (err instanceof SpeechError && err.sent === false) this.refund(chars, entry);",
+    "to": "if (err instanceof SpeechError && (err.sent === false || typeof err.status === 'number')) this.refund(chars, entry);"
+  },
+  {
+    "name": "never given back",
+    "file": "src/app.js",
+    "from": "if (err instanceof SpeechError && err.sent === false) this.refund(chars, entry);",
+    "to": ""
+  },
+  {
+    "name": "bytes counted instead of UTF-16 units",
+    "file": "src/app.js",
+    "from": "export const billableChars = (text) => text.length;",
+    "to": "export const billableChars = (text) => [...text].length;"
+  },
+  {
+    "name": "text not bounded",
+    "file": "src/app.js",
+    "from": "if (billableChars(text) <= max) return { text, cut: false };",
+    "to": "return { text, cut: false };"
+  },
+  {
+    "name": "bound past 2,000",
+    "file": "src/app.js",
+    "from": "const max = Math.min(maxChars, MAX_TEXT_CHARS);",
+    "to": "const max = maxChars;"
+  },
+  {
+    "name": "cut splits a surrogate pair",
+    "file": "src/app.js",
+    "from": "if (last >= 0xd800 && last <= 0xdbff) end -= 1;",
+    "to": ""
+  },
+  {
+    "name": "processed characters not added",
+    "file": "src/app.js",
+    "from": "if (result.characters > chars) this.count(result.characters - chars);",
+    "to": ""
+  },
+  {
+    "name": "processed characters replace the count",
+    "file": "src/app.js",
+    "from": "if (result.characters > chars) this.count(result.characters - chars);",
+    "to": "if (result.characters !== undefined) this.refund(chars - result.characters, entry);"
+  },
+  {
+    "name": "window never slides",
+    "file": "src/app.js",
+    "from": "while (this.usage.length && now - this.usage[0].at >= WINDOW_MS) this.usage.shift();",
+    "to": ""
+  },
+  {
+    "name": "window of 12 h",
+    "file": "src/constants.js",
+    "from": "export const WINDOW_MS = 24 * 3_600_000;",
+    "to": "export const WINDOW_MS = 12 * 3_600_000;"
+  },
+  {
+    "name": "joined entry not moved forward",
+    "file": "src/app.js",
+    "from": "last.at = Math.max(last.at, now); // expires later, never earlier",
+    "to": ""
+  },
+  {
+    "name": "entries never joined",
+    "file": "src/app.js",
+    "from": "if (last && now - last.at < USAGE_JOIN_MS) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "old /data entries kept",
+    "file": "src/app.js",
+    "from": "if (age >= WINDOW_MS) continue;",
+    "to": ""
+  },
+  {
+    "name": "entry ahead of the clock kept in the future",
+    "file": "src/app.js",
+    "from": "read.push({ at: now - Math.max(0, age), chars });",
+    "to": "read.push({ at: now - age, chars });"
+  },
+  {
+    "name": "/data entries not bounded",
+    "file": "src/app.js",
+    "from": "for (const entry of usage.slice(0, USAGE_MAX_ENTRIES)) {",
+    "to": "for (const entry of usage) {"
+  },
+  {
+    "name": "many /data entries not collapsed",
+    "file": "src/app.js",
+    "from": "usage.length > USAGE_MAX_ENTRIES && read.length",
+    "to": "false"
+  },
+  {
+    "name": "bad /data chars accepted",
+    "file": "src/app.js",
+    "from": "if (!Number.isFinite(at) || !isInt(chars, 1, 1e12)) continue;",
+    "to": "if (!Number.isFinite(at)) continue;"
+  },
+  {
+    "name": "no reserve budget",
+    "file": "src/app.js",
+    "from": "    if (this.degraded() && this.unsavedSends() >= FALLBACK_SENDS) {\n      // The reserve",
+    "to": "    if (false) {\n      // The reserve"
+  },
+  {
+    "name": "reserve budget raised",
+    "file": "src/constants.js",
+    "from": "export const FALLBACK_SENDS = 2;",
+    "to": "export const FALLBACK_SENDS = 20;"
+  },
+  {
+    "name": "unsaved sends not recorded",
+    "file": "src/app.js",
+    "from": "if (!saved) this.unsaved.push(this.now());",
+    "to": ""
+  },
+  {
+    "name": "reserve budget never slides",
+    "file": "src/app.js",
+    "from": "this.unsaved = this.unsaved.filter((at) => now - at < WINDOW_MS);",
+    "to": ""
+  },
+  {
+    "name": "status ignores the reserve budget",
+    "file": "src/app.js",
+    "from": "    if (this.degraded() && this.unsavedSends() >= FALLBACK_SENDS) {\n      return",
+    "to": "    if (false) {\n      return"
+  },
+  {
+    "name": "gate not checked after the queue",
+    "file": "src/app.js",
+    "from": "      this.gate(cfg, chars, lang, { allowRefused });\n",
+    "to": ""
+  },
+  {
+    "name": "no gate before the queue",
+    "file": "src/app.js",
+    "from": "    this.gate(this.config, chars, lang, { allowRefused });\n",
+    "to": ""
+  },
+  {
+    "name": "stop during the write ignored",
+    "file": "src/app.js",
+    "from": "        this.refund(chars, entry); // never sent\n        throw new Error(t('stopped', lang));",
+    "to": "        this.refund(chars, entry); // never sent"
+  },
+  {
+    "name": "not counted before sending",
+    "file": "src/app.js",
+    "from": "      const entry = this.count(chars);\n",
+    "to": "      const entry = { chars: 0 };\n"
+  },
+  {
+    "name": "declared length not checked",
+    "file": "src/inworld.js",
+    "from": "if (Number.isFinite(length) && length > MAX_ANSWER_BYTES) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "error body read",
+    "file": "src/inworld.js",
+    "from": "        res.body?.cancel().catch(() => {});\n        throw classifyStatus(",
+    "to": "        await res.text();\n        throw classifyStatus("
+  },
+  {
+    "name": "any content type accepted",
+    "file": "src/inworld.js",
+    "from": "if (type !== 'application/json' && type !== '') {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "loose Base64 accepted",
+    "file": "src/inworld.js",
+    "from": "if (b64.length % 4 !== 0 || !BASE64.test(b64)) {",
+    "to": "if (false) {"
+  },
+  {
+    "name": "not an MP3 accepted",
+    "file": "src/inworld.js",
+    "from": "if (!looksLikeMp3(audio)) throw",
+    "to": "if (false) throw"
+  },
+  {
+    "name": "bad character count trusted",
+    "file": "src/inworld.js",
+    "from": "Number.isSafeInteger(n) && n >= 0 ? n : undefined",
+    "to": "typeof n === 'number' ? n : undefined"
+  },
+  {
+    "name": "speed 1 sends a speakingRate",
+    "file": "src/inworld.js",
+    "from": "if (speed !== '1') audioConfig.speakingRate",
+    "to": "audioConfig.speakingRate"
+  },
+  {
+    "name": "Bearer instead of Basic",
+    "file": "src/inworld.js",
+    "from": "Authorization: `Basic ${key}`,",
+    "to": "Authorization: `Bearer ${key}`,"
+  },
+  {
+    "name": "no language sent",
+    "file": "src/inworld.js",
+    "from": "if (locale) body.language = locale;",
+    "to": ""
+  },
+  {
+    "name": "voice with a dot accepted",
+    "file": "src/config.js",
+    "from": "const VOICE_ID = /^[\\p{L}\\p{N}_-]{1,128}$/u;",
+    "to": "const VOICE_ID = /^[\\p{L}\\p{N}_.-]{1,128}$/u;"
+  },
+  {
+    "name": "voice of the default language not used",
+    "file": "src/config.js",
+    "from": "return config.voices[lang] || config.voices[config.defaultLanguage] || DEFAULT_VOICE;",
+    "to": "return config.voices[lang] || DEFAULT_VOICE;"
+  },
+  {
+    "name": "Basic prefix kept",
+    "file": "src/config.js",
+    "from": "return text(value).replace(/^basic\\s+/i, '');",
+    "to": "return text(value);"
+  },
+  {
+    "name": "key not Base64-checked",
+    "file": "src/config.js",
+    "from": "const KEY = /^[A-Za-z0-9+/]{16,1024}={0,2}$/;",
+    "to": "const KEY = /^\\S{16,1024}$/;"
+  }
+]

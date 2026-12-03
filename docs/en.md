@@ -1,61 +1,110 @@
-# Demo Devices Template
+# Inworld TTS
 
-This is the user documentation of the integration. Gladys re-hosts this file
-and shows a permanent **Documentation** link to it in the Configuration screen
-(in the user's language, with English as the fallback) — it is when
-configuring that the user needs it most. Keep the short onboarding hints in
-the `section` blocks of the manifest `config_schema`; put the long
-step-by-step (screenshots, troubleshooting…) here.
+Gives Gladys the voices of **Inworld TTS** (its built-in voices, or a voice you cloned or designed in your Inworld
+workspace) for its announcements (the "Play a notification" scene action) and the voice assistant reply, with
+**the API key of your own Inworld account**. Inworld TTS-2 Flash is one of the cheapest good-quality voices.
+Unofficial: not affiliated with Inworld AI.
 
-## What you get
+This integration has never been tested with a real Inworld account yet: it was built from the Inworld
+documentation (docs.inworld.ai, "Synthesize speech", "Billing", "Rate limits", December 2026) and tested against a
+local imitation of that API.
 
-Six demo devices show up after installation: a weather station (real data
-from Open-Meteo), a switch, a dimmable light, a smart plug with power
-metering, a motion sensor and a camera.
+## What it does
+
+Gladys sends a text (2,000 characters at most) and the language of the user. The integration picks the voice you
+chose for that language (French, English or German; the "Language when unknown" voice otherwise), asks Inworld for
+an MP3 clip (128 kbit/s) with the model you chose, telling it the language (`fr-FR`, `en-US`, `de-DE`), and hands
+the clip to Gladys, which plays it on your speakers.
+
+Then, in Gladys, open **Integrations → Artificial Intelligence**, card **Voice**, and select **Inworld TTS**.
+
+Limits of Gladys itself (not of this integration): the clip is served to speakers on your local network, and the
+voice assistant reply stays in text in an HTTPS page (see the Gladys documentation).
+
+## What it costs
+
+Inworld bills text to speech **per character of text sent**, spaces, punctuation and tags included; an emoji or
+another character outside the Basic Multilingual Plane counts 2 (prices on [inworld.ai/pricing](https://inworld.ai/pricing),
+December 2026, On-Demand plan): **15 USD per million characters for TTS-2 Flash**, 25 USD for TTS-2; the paid plans
+are cheaper per character. About 1,000 characters make a minute of speech.
+
+To keep the bill under control:
+
+- **Maximum length of a text** (default 1,000 characters, about a minute of speech; Inworld takes 2,000 at most):
+  a longer text is cut before it is sent, at a space when there is one in the second half.
+- **Limit per 24 hours** (default 20,000 characters, at most about 0.30 USD a day on TTS-2 Flash, 0.50 USD on
+  TTS-2), over a **sliding** window: each request counts for the 24 hours after it left. It is counted in memory
+  before the request leaves and written to `/data` (the write waited for 1 s at most); once reached, nothing more
+  is sent until older requests leave the window or the limit is raised.
+  - A request that **may have been billed stays counted**: no answer, a connection cut, an unusable clip, and also
+    every error status (400, 402, 403, 429, 5xx…), since Inworld does not document any of them as unbilled. Only a
+    request that certainly never left (the connection itself could not be opened) is given back.
+  - When Inworld answers that it processed more characters than the text sent (`usage.processedCharactersCount`),
+    the difference is counted too: the count is never below the text sent nor below what Inworld reports.
+- **Reserve budget**: as long as `/data` could not be read (unreadable, read-only, mounted wrongly) or cannot be
+  written, the count could be lost at a restart, so at most **2 requests** whose count was not saved may leave in
+  24 hours (kept in memory). Past them, nothing is sent and the status says so; it lifts as soon as `/data` can be
+  written again. A `/data` that is really empty (first start) keeps the normal limit. An announcement is not held
+  up by `/data` more than 3 s (2 s at most for the first read, 1 s for a write). A cut of power or a crash at the
+  wrong moment can lose the count of one request.
+- The same text in the same voice, language, model and speed is played again from memory (7 days, 50 clips, lost
+  at a restart), not billed twice; asked several times at once (a scene announcing on several speakers), it makes
+  one request whose answer all share.
+- At most 2 requests at once (the On-Demand plan allows 5 per account) and 8 waiting; more at the same moment are
+  refused ("Too many announcements").
+- No retry: a request that may have left is not sent again by the integration (a retry could be billed twice).
+
+## Create the API key
+
+1. Create an account on the [Inworld Portal](https://platform.inworld.ai/), open **API Keys** in your workspace
+   and create a key.
+2. Copy its **Basic (Base64)** credentials (one long string of letters, digits, `+`, `/` and `=`), and paste them
+   in the **API key** field. A pasted `Basic ` in front is taken off.
+3. Choose voices in the Inworld voice library or the TTS Playground: the voice ID is a name (`Ashley`, `Dennis`…)
+   for a built-in voice, or `workspace__voice` for a voice of your workspace.
 
 ## Configuration
 
-1. Open the **Configuration** tab of the integration.
-2. Set the **latitude** and **longitude** the demo weather station should
-   observe (they default to Paris), and pick your temperature unit.
-   The **refresh interval** sets how often the weather station and the
-   plug's power are read: every 5 minutes by default, every minute at most.
-3. Save: the devices appear in the **Discovery** tab, ready to be added.
+| Field                                 | What it does                                                                                         |
+| ------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| API key (Base64)                      | Kept by Gladys in its database, never shown again, sent only to Inworld (as `Authorization: Basic`). |
+| Model                                 | `inworld-tts-2-flash` (default, 15 USD per million characters) or `inworld-tts-2` (25 USD).          |
+| French / English / German voice       | Optional. An Inworld voice ID. Empty: the voice of the default language, else `Ashley`.              |
+| Language when unknown                 | The voice used when Gladys sends no language or another one.                                         |
+| Speaking speed                        | 0.8× to 1.25× (`speakingRate`).                                                                      |
+| Limit per 24 hours (characters)       | 500 to 10,000,000; default 20,000.                                                                   |
+| Maximum length of a text (characters) | 100 to 2,000; default 1,000.                                                                         |
 
-The **Prefer the local connection** toggle drives the demo plug: it reports
-the channel it actually uses as a badge (local or cloud), with an orange dot
-when it runs degraded (local refused, cloud fallback).
+Inworld speaks the language asked with any voice (cross-lingual synthesis); a voice whose own language it is
+sounds most natural.
 
-## Actions
+The **Test the voice** button asks Inworld for a short sentence (about 45 billed characters) with the saved
+settings and says how long it took. Nothing is played. It counts against the limit and the reserve budget, and
+waits for a pause like an announcement.
 
-- **Test the weather provider** — performs a live request to Open-Meteo and
-  shows the current temperature and humidity under the button.
-- **Identify a device** — pick one of your devices in the list and it will
-  signal itself (the demo light "blinks" in the logs).
+## When something goes wrong
 
-## Scenes
+The status of the Configuration screen says why:
 
-The integration adds its own cards to the scene editor (Gladys 5.1 or
-later), under the **Integrations** category:
+- **Inworld refused this API key** (HTTP 401: wrong, deleted or expired key): nothing more is sent with it, even
+  after a restart (once `/data` is read), until you enter another key or the **Test** button succeeds (it sends
+  anyway). `/data` keeps only two 8-bit prints of a salted hash of the refused key, never the key: a new key is
+  tried at once; after a restart, another key has 1 chance in 65,536 to look refused, and the Test button then
+  clears it.
+- **The account cannot pay** (HTTP 402): add credit or check the plan in the Inworld Portal. No request for 60 s,
+  then 2, 4… minutes up to 1 hour while it goes on; the Test button waits too. This is not a refusal of the key.
+- **Denied** (HTTP 403): not a refusal of the key; the next announcement tries again.
+- **Slow down / Inworld failed** (HTTP 429 or 5xx): no request for 60 s, then 2, 4… minutes up to 1 hour if it goes
+  on (longer when the answer has a `Retry-After`, 6 hours at most); the Test button waits too. The pause is kept in
+  `/data` across a restart; a success ends it.
+- **Inworld refused the request** (HTTP 400, 404 or another 4xx): usually a voice ID that does not exist; only the
+  status code is shown (the body of the answer could quote your text); the request stays counted.
+- **Could not be reached, or the connection was cut**: a cut after the request left stays counted.
+- **Did not answer in time**: Gladys waits 30 s; the integration gives up at 25 s (stays counted).
+- **Not an MP3 clip**: the answer was refused (and stays counted: it may have been billed).
 
-- **Motion detected** (trigger) — starts the scene when a demo motion sensor
-  sees something move. Optionally pick the sensor and what moved (person,
-  animal); left empty, any detection matches. The following actions can
-  read what moved with `{{triggerEvent.data.target}}`.
-- **Identify a device** (action) — makes the chosen device signal itself.
-  It returns whether the device could signal itself, so the following
-  actions can depend on it.
+## Privacy
 
-## Dashboard
-
-Add the **Demo status** widget to a dashboard: it shows the live
-temperature of the weather station and the power of the office plug, the
-connection the plug currently uses (orange when degraded) and the observed
-location. Its **Identify the light** button makes the demo light signal
-itself.
-
-## Troubleshooting
-
-The integration logs everything it does: check the integration logs from the
-Gladys UI (or `docker logs` on the host) with `LOG_LEVEL=debug` for the full
-detail.
+The text to speak is sent to Inworld. The integration never writes it to the logs or to `/data` (only its length
+in characters); the clips stay in memory only. A redirect from the Inworld address is never followed, so the key
+goes nowhere else.

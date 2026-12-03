@@ -1,67 +1,118 @@
-# Template de démonstration
+# Inworld TTS
 
-Ceci est la documentation utilisateur de l'intégration. Gladys ré-héberge ce
-fichier et affiche un lien **Documentation** permanent vers lui dans l'écran
-de configuration (dans la langue de l'utilisateur, avec l'anglais en repli) —
-c'est au moment de configurer que l'utilisateur en a le plus besoin. Gardez
-les courtes indications d'accueil dans les blocs `section` du `config_schema`
-du manifest ; mettez ici le pas-à-pas détaillé (captures d'écran, dépannage…).
+Donne à Gladys les voix d’**Inworld TTS** (ses voix intégrées, ou une voix clonée ou conçue dans votre espace
+Inworld) pour ses annonces (l’action de scène « Jouer une notification ») et la réponse de l’assistant vocal, avec
+**la clé d’API de votre propre compte Inworld**. Inworld TTS-2 Flash est l’une des voix de bonne qualité les moins
+chères. Non officielle : sans lien avec Inworld AI.
 
-## Ce que vous obtenez
+Cette intégration n’a jamais été testée avec un vrai compte Inworld : elle a été construite d’après la documentation
+d’Inworld (docs.inworld.ai, « Synthesize speech », « Billing », « Rate limits », décembre 2026) et testée contre
+une imitation locale de cette API.
 
-Six appareils de démonstration apparaissent après l'installation : une
-station météo (vraies données Open-Meteo), un interrupteur, une lampe
-variable, une prise connectée avec mesure de puissance, un détecteur de
-mouvement et une caméra.
+## Ce qu’elle fait
+
+Gladys envoie un texte (2 000 caractères au plus) et la langue de l’utilisateur. L’intégration choisit la voix que
+vous avez choisie pour cette langue (français, anglais ou allemand ; sinon celle de « Langue si inconnue »), demande
+à Inworld un clip MP3 (128 kbit/s) avec le modèle choisi, en lui indiquant la langue (`fr-FR`, `en-US`, `de-DE`),
+et passe le clip à Gladys, qui le joue sur vos enceintes.
+
+Ensuite, dans Gladys, ouvrez **Intégrations → Intelligence artificielle**, carte **Voix**, et choisissez
+**Inworld TTS**.
+
+Limites de Gladys elle-même (pas de cette intégration) : le clip est servi aux enceintes de votre réseau local, et
+la réponse de l’assistant vocal reste en texte dans une page HTTPS (voir la documentation de Gladys).
+
+## Ce que cela coûte
+
+Inworld facture la synthèse vocale **au caractère de texte envoyé**, espaces, ponctuation et balises compris ; un
+emoji ou un autre caractère hors du plan multilingue de base compte 2 (tarifs sur
+[inworld.ai/pricing](https://inworld.ai/pricing), décembre 2026, offre On-Demand) : **15 USD le million de
+caractères pour TTS-2 Flash**, 25 USD pour TTS-2 ; les offres payantes coûtent moins cher au caractère. Environ
+1 000 caractères font une minute de parole.
+
+Pour garder la facture sous contrôle :
+
+- **Longueur maximale d’un texte** (1 000 caractères par défaut, environ une minute de parole ; Inworld en accepte
+  2 000 au plus) : un texte plus long est coupé avant l’envoi, sur une espace quand il y en a une dans la seconde
+  moitié.
+- **Limite par 24 heures** (20 000 caractères par défaut, au plus environ 0,30 USD par jour sur TTS-2 Flash,
+  0,50 USD sur TTS-2), sur une fenêtre **glissante** : chaque requête compte pendant les 24 heures qui suivent son
+  départ. Elle est comptée en mémoire avant le départ de la requête et écrite dans `/data` (écriture attendue 1 s au
+  plus) ; une fois atteinte, plus rien n’est envoyé avant que des requêtes plus anciennes sortent de la fenêtre ou
+  que la limite soit relevée.
+  - Une requête qui **a pu être facturée reste comptée** : pas de réponse, connexion coupée, clip inutilisable, et
+    aussi tout code d’erreur (400, 402, 403, 429, 5xx…), puisqu’Inworld n’en décrit aucun comme non facturé. Seule
+    une requête qui n’est certainement jamais partie (la connexion elle-même n’a pas pu s’ouvrir) est rendue.
+  - Quand Inworld répond qu’il a traité plus de caractères que le texte envoyé (`usage.processedCharactersCount`),
+    la différence est comptée aussi : le compte n’est jamais inférieur au texte envoyé ni à ce qu’Inworld indique.
+- **Budget de secours** : tant que `/data` n’a pas pu être lu (illisible, en lecture seule, mal monté) ou ne peut
+  pas être écrit, le compte pourrait être perdu à un redémarrage ; au plus **2 requêtes** dont le compte n’a pas été
+  enregistré peuvent alors partir en 24 heures (compte gardé en mémoire). Au-delà, rien n’est envoyé et le statut le
+  dit ; cela se lève dès que `/data` peut de nouveau être écrit. Un `/data` vraiment vide (premier démarrage) garde
+  la limite normale. Une annonce n’est pas retenue par `/data` plus de 3 s (2 s au plus pour la première lecture,
+  1 s pour une écriture). Une coupure de courant ou un plantage au mauvais moment peut perdre le compte d’une
+  requête.
+- Le même texte dans la même voix, langue, modèle et vitesse est rejoué depuis la mémoire (7 jours, 50 clips,
+  perdus au redémarrage), sans être facturé deux fois ; demandé plusieurs fois à la fois (une scène qui annonce sur
+  plusieurs enceintes), il ne fait qu’une requête dont toutes partagent la réponse.
+- Au plus 2 requêtes à la fois (l’offre On-Demand en permet 5 par compte) et 8 en attente ; au-delà, au même
+  moment, elles sont refusées (« Trop d’annonces à la fois »).
+- Aucun nouvel essai : une requête qui a pu partir n’est jamais renvoyée par l’intégration (elle pourrait être
+  facturée deux fois).
+
+## Créer la clé d’API
+
+1. Créez un compte sur le [Portal Inworld](https://platform.inworld.ai/), ouvrez **API Keys** dans votre espace et
+   créez une clé.
+2. Copiez ses identifiants **Basic (Base64)** (une longue chaîne de lettres, chiffres, `+`, `/` et `=`) et
+   collez-les dans le champ **Clé d’API**. Un `Basic ` collé devant est retiré.
+3. Choisissez des voix dans la bibliothèque de voix Inworld ou le TTS Playground : l’identifiant de voix est un nom
+   (`Ashley`, `Dennis`…) pour une voix intégrée, ou `espace__voix` pour une voix de votre espace.
 
 ## Configuration
 
-1. Ouvrez l'onglet **Configuration** de l'intégration.
-2. Renseignez la **latitude** et la **longitude** que la station météo de
-   démonstration doit observer (Paris par défaut), et choisissez votre unité
-   de température. L'**intervalle de rafraîchissement** règle la fréquence
-   de lecture de la station météo et de la puissance de la prise : toutes
-   les 5 minutes par défaut, toutes les minutes au plus.
-3. Enregistrez : les appareils apparaissent dans l'onglet **Découverte**,
-   prêts à être ajoutés.
+| Champ                                     | Ce qu’il fait                                                                                               |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Clé d’API (Base64)                        | Gardée par Gladys dans sa base, jamais réaffichée, envoyée seulement à Inworld (en `Authorization: Basic`). |
+| Modèle                                    | `inworld-tts-2-flash` (par défaut, 15 USD le million de caractères) ou `inworld-tts-2` (25 USD).            |
+| Voix française / anglaise / allemande     | Facultatif. Un identifiant de voix Inworld. Vide : la voix de la langue par défaut, sinon `Ashley`.         |
+| Langue si inconnue                        | La voix utilisée quand Gladys n’envoie pas de langue, ou une autre.                                         |
+| Vitesse de parole                         | 0,8× à 1,25× (`speakingRate`).                                                                              |
+| Limite par 24 heures (caractères)         | 500 à 10 000 000 ; 20 000 par défaut.                                                                       |
+| Longueur maximale d’un texte (caractères) | 100 à 2 000 ; 1 000 par défaut.                                                                             |
 
-Le réglage **Préférer la connexion locale** pilote la prise de
-démonstration : elle affiche en badge le canal réellement utilisé (local ou
-cloud), avec un point orange quand elle fonctionne en mode dégradé (local
-refusé, bascule cloud).
+Inworld parle la langue demandée avec n’importe quelle voix (synthèse interlangue) ; une voix dont c’est la langue
+d’origine sonne le plus naturellement.
 
-## Actions
+Le bouton **Tester la voix** demande à Inworld une courte phrase (environ 45 caractères facturés) avec les réglages
+enregistrés et dit combien de temps cela a pris. Rien n’est joué. Il compte dans la limite et le budget de secours,
+et attend la fin d’une pause comme une annonce.
 
-- **Tester le fournisseur météo** — effectue une requête en direct vers
-  Open-Meteo et affiche la température et l'humidité actuelles sous le
-  bouton.
-- **Identifier un appareil** — choisissez un de vos appareils dans la liste
-  et il se signale (la lampe de démonstration « clignote » dans les logs).
+## En cas de problème
 
-## Scènes
+Le statut de l’écran de configuration dit pourquoi :
 
-L'intégration ajoute ses propres cartes à l'éditeur de scènes (Gladys 5.1
-ou plus récent), dans la catégorie **Intégrations** :
+- **Inworld a refusé cette clé d’API** (HTTP 401 : clé erronée, supprimée ou expirée) : plus rien n’est envoyé avec
+  elle, même après un redémarrage (une fois `/data` lu), tant que vous n’avez pas saisi une autre clé ou que le
+  bouton **Tester** n’a pas réussi (il envoie quand même). `/data` ne garde que deux empreintes de 8 bits d’un
+  condensé salé de la clé refusée, jamais la clé : une nouvelle clé est essayée aussitôt ; après un redémarrage, une
+  autre clé a 1 chance sur 65 536 de passer pour refusée, et le bouton Tester lève alors ce refus.
+- **Le compte ne peut pas payer** (HTTP 402) : ajoutez du crédit ou vérifiez l’offre dans le Portal Inworld. Aucune
+  requête pendant 60 s, puis 2, 4… minutes jusqu’à 1 heure tant que cela dure ; le bouton Tester attend aussi. Ce
+  n’est pas un refus de la clé.
+- **Refusé** (HTTP 403) : pas un refus de la clé ; la prochaine annonce réessaie.
+- **Ralentir / Inworld a échoué** (HTTP 429 ou 5xx) : aucune requête pendant 60 s, puis 2, 4… minutes jusqu’à
+  1 heure si cela continue (plus longtemps quand la réponse porte un `Retry-After`, 6 heures au plus) ; le bouton
+  Tester attend aussi. La pause est gardée dans `/data` d’un redémarrage à l’autre ; un succès y met fin.
+- **Inworld a refusé la requête** (HTTP 400, 404 ou un autre 4xx) : le plus souvent un identifiant de voix qui
+  n’existe pas ; seul le code est affiché (le corps de la réponse pourrait citer votre texte) ; la requête reste
+  comptée.
+- **Injoignable, ou connexion coupée** : une coupure après le départ de la requête reste comptée.
+- **N’a pas répondu à temps** : Gladys attend 30 s ; l’intégration abandonne à 25 s (la requête reste comptée).
+- **Pas un clip MP3** : la réponse est refusée (et reste comptée : elle a pu être facturée).
 
-- **Mouvement détecté** (déclencheur) — lance la scène quand un détecteur
-  de démonstration voit bouger quelque chose. Choisissez éventuellement le
-  détecteur et ce qui a bougé (personne, animal) ; laissés vides, toute
-  détection correspond. Les actions suivantes peuvent lire ce qui a bougé
-  avec `{{triggerEvent.data.target}}`.
-- **Identifier un appareil** (action) — fait se signaler l'appareil choisi.
-  Elle indique si l'appareil a pu se signaler, pour que les actions
-  suivantes puissent en dépendre.
+## Vie privée
 
-## Tableau de bord
-
-Ajoutez le widget **État de la démo** à un tableau de bord : il affiche en
-direct la température de la station météo et la puissance de la prise du
-bureau, la connexion utilisée par la prise (en orange si dégradée) et la
-position observée. Son bouton **Identifier la lampe** fait se signaler la
-lampe de démonstration.
-
-## Dépannage
-
-L'intégration journalise tout ce qu'elle fait : consultez les logs de
-l'intégration depuis l'interface Gladys (ou `docker logs` sur l'hôte) avec
-`LOG_LEVEL=debug` pour le détail complet.
+Le texte à dire est envoyé à Inworld. L’intégration ne l’écrit jamais dans les journaux ni dans `/data` (seulement
+sa longueur en caractères) ; les clips restent en mémoire seulement. Une redirection depuis l’adresse d’Inworld n’est
+jamais suivie : la clé ne part nulle part ailleurs.
