@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-08
+
 ### Changed
 
 - Cover: the official logo of Inworld (with its trademark notice)
@@ -50,5 +52,6 @@ the notes of the version's GitHub Release.
   refusing it with "0 sent".
 - Tests of `/data` reading that do not rely on `chmod` (they run as root too).
 
-[Unreleased]: https://github.com/LM1LC3N7/gladys-inworld-tts/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/LM1LC3N7/gladys-inworld-tts/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/LM1LC3N7/gladys-inworld-tts/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/LM1LC3N7/gladys-inworld-tts/releases/tag/v0.1.1
