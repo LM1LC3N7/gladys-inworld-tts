@@ -120,3 +120,5 @@ Le statut de l’écran de configuration dit pourquoi :
 Le texte à dire est envoyé à Inworld. L’intégration ne l’écrit jamais dans les journaux ni dans `/data` (seulement
 sa longueur en caractères) ; les clips restent en mémoire seulement. Une redirection depuis l’adresse d’Inworld n’est
 jamais suivie : la clé ne part nulle part ailleurs.
+
+Inworld et son logo sont des marques de Theai, Inc. (Inworld AI). Cette intégration est non officielle, sans lien avec Theai, Inc. ni approuvée par Theai, Inc.

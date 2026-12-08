@@ -113,3 +113,5 @@ The status of the Configuration screen says why:
 The text to speak is sent to Inworld. The integration never writes it to the logs or to `/data` (only its length
 in characters); the clips stay in memory only. A redirect from the Inworld address is never followed, so the key
 goes nowhere else.
+
+Inworld and its logo are trademarks of Theai, Inc. (Inworld AI). This integration is unofficial and is not affiliated with, endorsed or sponsored by Theai, Inc.
